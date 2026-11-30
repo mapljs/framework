@@ -5,9 +5,10 @@ import { hook, route, compile, text } from '@mapl/framework';
 
 const router = route.group(
   [
-    hook.error((e) => {
+    hook.error((e, c) => {
       console.error(e);
-      return new Response('error', { status: 500 });
+      c.status = 500;
+      return text(c, 'error');
     }),
   ],
   route.get('*', (c) => text(c, c.req.url)),
@@ -41,4 +42,24 @@ export default {
 
 // inspect compiled handler
 const str = compile_to_string(router, 'self');
+```
+
+To route WebSockets:
+```mts
+import { ws } from '@mapl/framework/cloudflare';
+
+const handler = ws.handler<string>({
+  onmessage(ev) {
+    if (ev.data === 'ping')
+      this.send(this.$);
+  }
+});
+
+const wsRoute = route.get('/ws', (c) => {
+  if (c.req.headers.get('upgrade') === 'websocket')
+    return ws.route(handler, 'pong');
+
+  c.status = 426;
+  return text(c, 'WebSocket upgrade required!');
+});
 ```

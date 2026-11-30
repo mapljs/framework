@@ -29,8 +29,7 @@ export const DEFAULT_PARAMS = 'Object.create(null)',
       argCount--;
     }
 
-    if (argCount > 2)
-      throw new Error(`${arr} does not provide enough arguments!`);
+    if (argCount > 2) throw new Error(`${arr} does not provide enough arguments!`);
 
     return str + (argCount === 2 ? 'c,' + urlParams : argCount === 1 ? 'c' : '');
   },
@@ -121,7 +120,8 @@ export const DEFAULT_PARAMS = 'Object.create(null)',
 
         // parse result to an id
         if (hookId & 1) {
-          const hookTargetId = hook[1], hookFn = hook[2];
+          const hookTargetId = hook[1],
+            hookFn = hook[2];
           if (idMapNotCloned) {
             idMap = new Map(idMap);
             idMapNotCloned = false;
@@ -167,7 +167,8 @@ export const DEFAULT_PARAMS = 'Object.create(null)',
             // build()
             else {
               let call =
-                parentPath + `[0][${i}][2](${get_args(hookFn, hook, 3, globalIdMap, DEFAULT_PARAMS)})`;
+                parentPath +
+                `[0][${i}][2](${get_args(hookFn, hook, 3, globalIdMap, DEFAULT_PARAMS)})`;
               if (hookFn instanceof AsyncFunction) call = 'await ' + call;
 
               globalDecls += `,${parsedId}=` + call;

@@ -16,9 +16,7 @@ export const compile_to_string = (group: AnyGroup, parentPath: string): string =
     compile_lazy_fn(
       group,
       parentPath,
-      new Map<any, string>([
-        [query, 'e===-1?"":u.slice(e)'],
-      ]),
+      new Map<any, string>([[query, 'e===-1?"":u.slice(e)']]),
       new Map(),
       '(r)',
     ),

@@ -22,12 +22,11 @@ const router = route.group(
   ],
   route.get('/:id', (c, params) => text(c, params.id)),
   route.get('/ws', (c) => {
-    if (c.req.headers.get('upgrade') === 'websocket')
-      return ws.route(ping);
+    if (c.req.headers.get('upgrade') === 'websocket') return ws.route(ping, null);
 
     c.status = 426;
     return text(c, 'WebSocket upgrade required');
-  })
+  }),
 );
 
 const build = compile(router);

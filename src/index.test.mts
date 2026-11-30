@@ -13,14 +13,11 @@ const router = route.group(
   {
     '/@:org': route.group(
       [
-        hook.parse(
-          org,
-          (_, params) => {
-            const org = params.org!;
-            if (org !== 'mapl') throw new Error('invalid org');
-            return org;
-          }
-        ),
+        hook.parse(org, (_, params) => {
+          const org = params.org!;
+          if (org !== 'mapl') throw new Error('invalid org');
+          return org;
+        }),
       ],
       route.get('/:id+', (org, c, params) => text(c, `package: @${org}/${params.id}`), org),
     ),

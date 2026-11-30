@@ -1,5 +1,5 @@
-import type { InferParams } from "@mapl/pattern-router/tree/utils";
-import type { Id } from "../core/types.mts";
+import type { InferParams } from '@mapl/pattern-router/tree/utils';
+import type { Id } from '../core/types.mts';
 
 interface HeadersMap {
   'set-cookie': never;
@@ -70,10 +70,7 @@ export interface TypedHeaders extends Headers {
   set<K extends HeadersKey>(key: K, value: HeadersMap[K] | (string & {})): void;
   set(key: string, value: string): void;
 
-  append<K extends HeadersKey>(
-    key: K,
-    value: HeadersMap[K] | (string & {}),
-  ): void;
+  append<K extends HeadersKey>(key: K, value: HeadersMap[K] | (string & {})): void;
   append(key: string, value: string): void;
 
   get<K extends HeadersKey>(key: K): HeadersMap[K] | (string & {}) | null;
@@ -89,9 +86,17 @@ export interface RequestContext extends Required<ResponseInit> {
 }
 export type GenericParams = Record<string, string | undefined>;
 
-export type InferArgs<Requires extends Id[]> = [...{
-  [K in keyof Requires]: Requires[K]['~V'];
-}, c: RequestContext, params: GenericParams];
-export type InferRouteArgs<Path extends string, Requires extends Id[]> = [...{
-  [K in keyof Requires]: Requires[K]['~V'];
-}, c: RequestContext, params: GenericParams & InferParams<Path>];
+export type InferArgs<Requires extends Id[]> = [
+  ...{
+    [K in keyof Requires]: Requires[K]['~V'];
+  },
+  c: RequestContext,
+  params: GenericParams,
+];
+export type InferRouteArgs<Path extends string, Requires extends Id[]> = [
+  ...{
+    [K in keyof Requires]: Requires[K]['~V'];
+  },
+  c: RequestContext,
+  params: GenericParams & InferParams<Path>,
+];
