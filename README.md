@@ -1,8 +1,7 @@
 A fast, simple cross-runtime framework.
 
 ```mts
-import { hook, route } from '@mapl/framework';
-import { compile, ids } from '@mapl/framework/wintertc';
+import { hook, route, compile, text } from '@mapl/framework';
 
 const router = route.group(
   [
@@ -11,8 +10,8 @@ const router = route.group(
       return new Response('error', { status: 500 });
     }),
   ],
-  route.get('*', (req) => new Response(req.url), ids.request),
-  route.get('/:id', (params) => new Response(params.id)),
+  route.get('*', (c) => text(c, c.req.url)),
+  route.get('/:id', (c, params) => text(c, params.id)),
 );
 
 const build = compile(router);
@@ -30,10 +29,10 @@ const str = compile_to_string(router, 'self');
 
 ### Cloudflare Workers
 ```mts
-import { compile, compile_to_string, ids } from '@mapl/framework/cloudflare';
+import { compile, compile_to_string, worker_env, worker_ctx } from '@mapl/framework/cloudflare';
 
-ids.worker_env; // your cloudflare Env, can be used in build() hook
-ids.worker_ctx; // a request ExecutionContext, can be used in build() hook
+worker_env; // your cloudflare Env, can be used in build() hook
+worker_ctx; // a request ExecutionContext, can be used in build() hook
 
 const build = compile(router);
 export default {

@@ -1,11 +1,8 @@
 import { router_set_dynamic, router_set_static, type Router } from '@mapl/pattern-router';
 import { is_dynamic_pattern } from '@mapl/pattern-router/tree/utils';
-
-import type { Group, Handler } from './route.mts';
-import type { Id } from './hook.mts';
+import type { AnyGroup, AnyHandler } from './types.mts';
 
 export const DEFAULT_PARAMS = 'Object.create(null)',
-  params: Id<Readonly<Record<string, string | undefined>>> = 'core:params' as any,
   // Async function constructor
   AsyncFunction: {
     (...args: string[]): (...args: any[]) => Promise<any>;
@@ -13,24 +10,29 @@ export const DEFAULT_PARAMS = 'Object.create(null)',
   } = (async () => {}).constructor as any,
   // Merge 2 group prefixes or a group prefix with handler path
   concat_prefix = (a: string, b: string): string => (a === '/' ? b : b === '/' ? a : a + b),
-  // Verify & parse arguments for a handler
-  get_arg = (argName: unknown, idMap: Map<unknown, string>, urlParams: string): string => {
-    if (argName === params) return urlParams;
-
-    const str = idMap.get(argName);
-    if (str == null) throw new Error(`id ${argName} is not parsed!`);
-    return str;
-  },
+  // return arguments to pass to a function
   get_args = (
+    argCount: number,
     arr: unknown[],
     startIdx: number,
     idMap: Map<unknown, string>,
     urlParams: string,
   ): string => {
-    if (arr.length <= startIdx) return '';
-    let str = get_arg(arr[startIdx], idMap, urlParams);
-    while (++startIdx < arr.length) str += ',' + get_arg(arr[startIdx], idMap, urlParams);
-    return str;
+    let str = '';
+
+    while (startIdx < arr.length && argCount > 0) {
+      const arg = idMap.get(arr[startIdx]);
+      if (str == null) throw new Error(`id ${startIdx} is not parsed!`);
+      str += arg + ',';
+
+      startIdx++;
+      argCount--;
+    }
+
+    if (argCount > 2)
+      throw new Error(`${arr} does not provide enough arguments!`);
+
+    return str + (argCount === 2 ? 'c,' + urlParams : argCount === 1 ? 'c' : '');
   },
   /**
    * Compile a group, returns required global declarations and add all routes to `urlRouter`.
@@ -65,7 +67,7 @@ export const DEFAULT_PARAMS = 'Object.create(null)',
    * );
    */
   compile_group_decls = (
-    group: Group,
+    group: AnyGroup,
     urlRouter: Router<string>,
     parentPath: string,
     // Available ids
@@ -88,7 +90,7 @@ export const DEFAULT_PARAMS = 'Object.create(null)',
         : DEFAULT_PARAMS;
 
     (function compileGroup(
-      group: Group,
+      group: AnyGroup,
 
       // parsed ids
       idMap: Map<any, string>,
@@ -119,7 +121,7 @@ export const DEFAULT_PARAMS = 'Object.create(null)',
 
         // parse result to an id
         if (hookId & 1) {
-          const hookTargetId = hook[1];
+          const hookTargetId = hook[1], hookFn = hook[2];
           if (idMapNotCloned) {
             idMap = new Map(idMap);
             idMapNotCloned = false;
@@ -129,9 +131,9 @@ export const DEFAULT_PARAMS = 'Object.create(null)',
             let parsedId = 'k' + keyAvailableId++,
               callId = 'c' + hookAvailableId++,
               // call hook
-              call = callId + `(${get_args(hook, 3, idMap, urlParams)});`;
+              call = callId + `(${get_args(hookFn.length, hook, 3, idMap, urlParams)});`;
             globalDecls += `,${callId}=${parentPath}[0][${i}][2]`;
-            if (hook[2] instanceof AsyncFunction) {
+            if (hookFn instanceof AsyncFunction) {
               isScopeAsync = true;
               call = 'await ' + call;
             }
@@ -165,15 +167,16 @@ export const DEFAULT_PARAMS = 'Object.create(null)',
             // build()
             else {
               let call =
-                parentPath + `[0][${i}][2](${get_args(hook, 3, globalIdMap, DEFAULT_PARAMS)})`;
-              if (hook[2] instanceof AsyncFunction) call = 'await ' + call;
+                parentPath + `[0][${i}][2](${get_args(hookFn, hook, 3, globalIdMap, DEFAULT_PARAMS)})`;
+              if (hookFn instanceof AsyncFunction) call = 'await ' + call;
 
               globalDecls += `,${parsedId}=` + call;
             }
           }
         } else {
           let callId = 'c' + hookAvailableId++,
-            requires = get_args(hook, 2, idMap, urlParams),
+            hookFn = hook[1],
+            requires = get_args(hookFn.length, hook, 2, idMap, urlParams),
             // call hook
             call =
               callId +
@@ -183,7 +186,7 @@ export const DEFAULT_PARAMS = 'Object.create(null)',
                   : `(e,${requires});`
                 : `(${requires});`);
           globalDecls += `,${callId}=${parentPath}[0][${i}][1]`;
-          if (hook[1] instanceof AsyncFunction) {
+          if (hookFn instanceof AsyncFunction) {
             isScopeAsync = true;
             call = 'await ' + call;
           }
@@ -229,7 +232,7 @@ export const DEFAULT_PARAMS = 'Object.create(null)',
       }
 
       while (startIdx < group.length) {
-        let handler = group[startIdx] as Handler,
+        let handler = group[startIdx] as AnyHandler,
           routeMethod = handler[0],
           routePath = handler[1],
           fn = handler[2],
@@ -237,14 +240,8 @@ export const DEFAULT_PARAMS = 'Object.create(null)',
           routeUrlParams = getUrlParams(urlParams, routePath),
           isRouteScopeAsync = isScopeAsync,
           // route handler id
-          args = get_args(handler, 3, idMap, routeUrlParams),
+          args = get_args(fn.length, handler, 3, idMap, routeUrlParams),
           callId = 'h' + handleAvailableId++;
-
-        // add url params
-        if (fn.length > handler.length - 3) {
-          if (handler.length > 3) args += ',';
-          args += routeUrlParams;
-        }
 
         // call route handler
         let store = callId + `(${args})`;

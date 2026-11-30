@@ -1,25 +1,7 @@
-import type { InferParams } from '@mapl/pattern-router/tree/utils';
-import { get_args, get_args_with_tags } from './utils.mts';
-import type { Id, InferIds, AnyHook } from './hook.mts';
+import type { AnyGroup, Id } from '../core/types.mts';
+import { get_args, get_args_with_tags } from '../core/utils.mts';
 
-/**
- * A route handler.
- */
-export type Handler = [string, string, (...args: any[]) => any, ...Id[]];
-
-/**
- * A route group.
- */
-export type Group =
-  | [AnyHook[], ...Handler[]]
-  | [AnyHook[], Record<`/${string}`, Group>, ...Handler[]];
-
-/**
- * Infer path params
- */
-export type InferPathParams<Path extends string> = Readonly<
-  Record<string, string | undefined> & InferParams<Path>
->;
+import type { InferRouteArgs } from './types.mts';
 
 /**
  * Create a request handler.
@@ -32,7 +14,7 @@ type CreateRequestHandler<Method extends string> = <
   path: Path,
   ...handler: Route &
     [
-      handle: (...args: [...requires: InferIds<Requires>, params: InferPathParams<Path>]) => any,
+      handle: (...args: InferRouteArgs<Path, Requires>) => Response | Promise<Response>,
       ...requires: Requires,
     ]
 ) => [Method, Path, ...Route];
@@ -50,7 +32,7 @@ export const handle: <
       [
         method: Method,
         path: Path,
-        handle: (...args: [...requires: InferIds<Requires>, params: InferPathParams<Path>]) => any,
+        handle: (...args: InferRouteArgs<Path, Requires>) => Response | Promise<Response>,
         ...requires: Requires,
       ]
   ) => Route = get_args,
@@ -62,4 +44,4 @@ export const handle: <
   options: CreateRequestHandler<'OPTIONS'> = get_args_with_tags('OPTIONS'),
   trace: CreateRequestHandler<'TRACE'> = get_args_with_tags('TRACE'),
   any: CreateRequestHandler<''> = get_args_with_tags(''),
-  group: <const T extends Group>(...group: T) => T = get_args;
+  group: <const T extends AnyGroup>(...group: T) => T = get_args;

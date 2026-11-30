@@ -1,7 +1,5 @@
-export const upgrade = (request: Request): boolean => request.headers.get('upgrade') === 'websocket';
-
 export type EventHandlers = {
-  [K in 'onopen' | 'onmessage' | 'onerror' | 'onclose']?: WebSocket[K] & {}
+  [K in 'onopen' | 'onmessage' | 'onerror' | 'onclose' | 'binaryType']?: WebSocket[K]
 };
 
 /**
@@ -12,11 +10,12 @@ export const handler = <T extends EventHandlers>(handlers: T): T => handlers;
 /**
  * Handle the request using a websocket handler.
  */
-export const route = (handlers: EventHandlers): Response => {
-  const wsPair = new WebSocketPair();
+export const route = (handlers: EventHandlers, options?: WebSocketAcceptOptions): Response => {
+  const wsPair = new WebSocketPair(),
+    server = wsPair[1];
 
-  wsPair[1].accept();
-  Object.assign(wsPair[1], handlers);
+  server.accept(options);
+  Object.assign(server, handlers);
 
   return new Response(null, {
     status: 101,

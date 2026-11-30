@@ -1,7 +1,6 @@
-import { hook, route } from './index.mts';
+import { hook, route, text } from './index.mts';
 
 import { ws, compile } from './cloudflare.mts';
-import { context, request } from './wintertc.mts';
 
 const ping = ws.handler({
   onmessage(msg) {
@@ -21,14 +20,14 @@ const router = route.group(
       return new Response('error', { status: 500 });
     }),
   ],
-  route.get('/:id', (params) => new Response(params.id)),
-  route.get('/ws', (req, c) => {
-    if (ws.upgrade(req))
+  route.get('/:id', (c, params) => text(c, params.id)),
+  route.get('/ws', (c) => {
+    if (c.req.headers.get('upgrade') === 'websocket')
       return ws.route(ping);
 
     c.status = 426;
-    return new Response('WebSocket upgrade required', c);
-  }, request, context)
+    return text(c, 'WebSocket upgrade required');
+  })
 );
 
 const build = compile(router);

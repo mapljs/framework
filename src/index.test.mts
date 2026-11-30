@@ -1,13 +1,13 @@
-import { hook, route } from './index.mts';
-import { compile, params, request } from './wintertc.mts';
+import { hook, route, compile, text } from './index.mts';
 
 const org = hook.id<string>();
 
 const router = route.group(
   [
-    hook.error((e) => {
+    hook.error((e, c) => {
       console.error(e);
-      return new Response('error', { status: 500 });
+      c.status = 500;
+      return text(c, 'error');
     }),
   ],
   {
@@ -15,19 +15,18 @@ const router = route.group(
       [
         hook.parse(
           org,
-          (params) => {
+          (_, params) => {
             const org = params.org!;
             if (org !== 'mapl') throw new Error('invalid org');
             return org;
-          },
-          params,
+          }
         ),
       ],
-      route.get('/:id+', (org, params) => new Response(`package: @${org}/${params.id}`), org),
+      route.get('/:id+', (org, c, params) => text(c, `package: @${org}/${params.id}`), org),
     ),
   },
-  route.get('/:id', (params) => new Response(params.id)),
-  route.get('/*', (req) => new Response(req.url), request),
+  route.get('/:id', (c, params) => text(c, params.id)),
+  route.get('/*', (c) => text(c, c.req.url)),
 );
 
 const build = compile(router);
