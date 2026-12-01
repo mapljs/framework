@@ -174,7 +174,7 @@ export let DEFAULT_PARAMS = 'Object.create(null)',
             // error()
             else {
               scopePrefix += 'try{';
-              scopeSuffix = `}catch(e){return ${call}}` + scopePrefix;
+              scopeSuffix = `}catch(e){return ${call}}` + scopeSuffix;
             }
           }
         }
