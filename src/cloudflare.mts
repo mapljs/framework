@@ -18,10 +18,9 @@ export * as ws from './cloudflare/ws.mts';
 /**
  * Compile a group to string.
  */
-export const compile_to_string = (group: AnyGroup, parentPath: string): string =>
+export const compile_to_string = (group: AnyGroup): string =>
     compile_lazy_fn(
       group,
-      parentPath,
       new Map([
         [query, 'e===-1?"":u.slice(e)'],
 
@@ -46,4 +45,4 @@ export const compile_to_string = (group: AnyGroup, parentPath: string): string =
     req: WorkerRequest,
     env: Env,
     ctx: ExecutionContext,
-  ) => Response | Promise<Response>) => Function('g', compile_to_string(group, 'g')) as any;
+  ) => Response | Promise<Response>) => (0, eval)(compile_to_string(group));

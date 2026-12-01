@@ -19,14 +19,14 @@ export const id = <T,>(id: unknown = Symbol()): T extends Promise<any> ? never :
         parse: (...args: InferArgs<Requires>) => ParsedId<TargetId>,
         ...requires: Requires,
       ]
-  ) => [1, ...Hook] = get_args_with_tags(1),
+  ) => [1, ...Hook] = /*#__NO_SIDE_EFFECTS__*/ get_args_with_tags(1),
   /**
    * Create a resource.
    */
   resource: <TargetId extends Id<Disposable>, const Hook extends any[], Requires extends Id[] = []>(
     ...hook: Hook &
       [id: TargetId, f: (...args: InferArgs<Requires>) => ParsedId<TargetId>, ...requires: Requires]
-  ) => [3, ...Hook] = get_args_with_tags(3),
+  ) => [3, ...Hook] = /*#__NO_SIDE_EFFECTS__*/ get_args_with_tags(3),
   /**
    * Create an async resource.
    */
@@ -37,13 +37,13 @@ export const id = <T,>(id: unknown = Symbol()): T extends Promise<any> ? never :
   >(
     ...hook: Hook &
       [id: TargetId, f: (...args: InferArgs<Requires>) => ParsedId<TargetId>, ...requires: Requires]
-  ) => [5, ...Hook] = get_args_with_tags(5),
+  ) => [5, ...Hook] = /*#__NO_SIDE_EFFECTS__*/ get_args_with_tags(5),
   /**
    * Use an external value.
    */
   use: <TargetId extends Id<Disposable>, const Hook extends any[]>(
     ...hook: Hook & [id: TargetId, value: ParsedId<TargetId>]
-  ) => [7, ...Hook] = get_args_with_tags(7),
+  ) => [7, ...Hook] = /*#__NO_SIDE_EFFECTS__*/ get_args_with_tags(7),
   /**
    * Build an external value.
    */
@@ -54,19 +54,19 @@ export const id = <T,>(id: unknown = Symbol()): T extends Promise<any> ? never :
         value: (...args: InferArgs<Requires>) => ParsedId<TargetId>,
         ...requires: Requires,
       ]
-  ) => [9, ...Hook] = get_args_with_tags(9),
+  ) => [9, ...Hook] = /*#__NO_SIDE_EFFECTS__*/ get_args_with_tags(9),
   /**
    * Run something before handling.
    */
   run: <const Hook extends any[], Requires extends Id[] = []>(
     ...hook: Hook & [f: (...args: InferArgs<Requires>) => any, ...requires: Requires]
-  ) => [2, ...Hook] = get_args_with_tags(2),
+  ) => [2, ...Hook] = /*#__NO_SIDE_EFFECTS__*/ get_args_with_tags(2),
   /**
    * Run something after handling.
    */
   defer: <const Hook extends any[], Requires extends Id[] = []>(
     ...hook: Hook & [f: (...args: InferArgs<Requires>) => any, ...requires: Requires]
-  ) => [4, ...Hook] = get_args_with_tags(4),
+  ) => [4, ...Hook] = /*#__NO_SIDE_EFFECTS__*/ get_args_with_tags(4),
   /**
    * Run on error.
    */
@@ -76,4 +76,4 @@ export const id = <T,>(id: unknown = Symbol()): T extends Promise<any> ? never :
         f: (err: unknown, ...args: InferArgs<Requires>) => Response | Promise<Response>,
         ...requires: Requires,
       ]
-  ) => [6, ...Hook] = get_args_with_tags(6);
+  ) => [6, ...Hook] = /*#__NO_SIDE_EFFECTS__*/ get_args_with_tags(6);

@@ -1,5 +1,4 @@
 import { hook, route, text } from './index.mts';
-
 import { ws, compile } from './cloudflare.mts';
 
 const ping = ws.handler({
@@ -10,7 +9,7 @@ const ping = ws.handler({
     }
 
     this.send('pong');
-  }
+  },
 });
 
 const router = route.group(

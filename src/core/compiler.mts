@@ -2,7 +2,7 @@ import { router_set_dynamic, router_set_static, type Router } from '@mapl/patter
 import { is_dynamic_pattern } from '@mapl/pattern-router/tree/utils';
 import type { AnyGroup, AnyHandler } from './types.mts';
 
-export const DEFAULT_PARAMS = 'Object.create(null)',
+export let DEFAULT_PARAMS = 'Object.create(null)',
   // Async function constructor
   AsyncFunction: {
     (...args: string[]): (...args: any[]) => Promise<any>;
@@ -33,61 +33,29 @@ export const DEFAULT_PARAMS = 'Object.create(null)',
 
     return str + (argCount === 2 ? 'c,' + urlParams : argCount === 1 ? 'c' : '');
   },
-  /**
-   * Compile a group, returns required global declarations and add all routes to `urlRouter`.
-   *
-   * Required declarations:
-   * - `h`: Whether a request method is `HEAD`.
-   * - `o(h,r)`: Cancel the response body.
-   *
-   * @param group Target route group
-   * @param urlRouter URL router to add routes to
-   * @param parentPath Access path of the route group in final compiled handler.
-   * @param idMap Initial available ids (request, environment variables, execution context, ...)
-   * @param globalDecls Initial global declarations
-   * @param globalAvailableId `d${i}`
-   * @param keyAvailableId `k${i}`
-   * @param hookAvailableId `c${i}`
-   * @param subrouteAvailableId `s${i}`
-   * @param handleAvailableId `h${i}`
-   *
-   * @example
-   * const router = router_init<string>();
-   * compile_group(
-   *   group,
-   *   router,
-   *   'self',
-   *   new Map([
-   *     [ids.request, 'r'],
-   *     [ids.params, 'm.groups']
-   *   ]),
-   *   new Map(),
-   *   'let o=(h,r)=>h?new Response(null,r):r'
-   * );
-   */
+  DESTRUCTED_APP_PARAM!: string,
+  GROUP_DECLS!: string,
   compile_group_decls = (
     group: AnyGroup,
     urlRouter: Router<string>,
-    parentPath: string,
     // Available ids
     idMap: Map<any, string>,
     globalIdMap: Map<any, string>,
     // Url params
     globalUrlParams: string,
-    // Global declarations
-    globalDecls: string,
-    // Variables
-    globalAvailableId = 0,
-    keyAvailableId = 0,
-    hookAvailableId = 0,
-    subrouteAvailableId = 0,
-    handleAvailableId = 0,
-  ): string => {
-    const getUrlParams = (urlParams: string, urlPrefix: string) =>
-      urlParams !== DEFAULT_PARAMS || is_dynamic_pattern(urlPrefix)
-        ? globalUrlParams
-        : DEFAULT_PARAMS;
+  ): void => {
+    let getUrlParams = (urlParams: string, urlPrefix: string) =>
+        urlParams !== DEFAULT_PARAMS || is_dynamic_pattern(urlPrefix)
+          ? globalUrlParams
+          : DEFAULT_PARAMS,
+      globalAvailableId = 0,
+      buildAvailableId = 0,
+      keyAvailableId = 0,
+      hookAvailableId = 0,
+      handleAvailableId = 0;
 
+    DESTRUCTED_APP_PARAM = '';
+    GROUP_DECLS = '';
     (function compileGroup(
       group: AnyGroup,
 
@@ -100,9 +68,6 @@ export const DEFAULT_PARAMS = 'Object.create(null)',
       // url params, '' if not exists yet
       urlParams: string,
 
-      // parent access path
-      parentPath: string,
-
       // whether current scope needs async
       isScopeAsync: boolean,
 
@@ -110,111 +75,122 @@ export const DEFAULT_PARAMS = 'Object.create(null)',
       scopePrefix: string,
       scopeSuffix: string,
     ) {
-      for (
-        let i = 0, idMapNotCloned = true, globalIdMapNotCloned = true, hooks = group[0];
-        i < hooks.length;
-        i++
-      ) {
-        const hook = hooks[i],
-          hookId = hook[0];
+      DESTRUCTED_APP_PARAM += '[';
 
-        // parse result to an id
-        if (hookId & 1) {
-          const hookTargetId = hook[1],
-            hookFn = hook[2];
-          if (idMapNotCloned) {
-            idMap = new Map(idMap);
-            idMapNotCloned = false;
-          }
+      if (group[0].length > 0) {
+        for (
+          let i = 0, idMapNotCloned = true, globalIdMapNotCloned = true, hooks = group[0];
+          i < hooks.length;
+          i++
+        ) {
+          DESTRUCTED_APP_PARAM += i > 0 ? ',' : '[';
 
-          if (hookId < 7) {
-            let parsedId = 'k' + keyAvailableId++,
-              callId = 'c' + hookAvailableId++,
+          const hook = hooks[i],
+            hookId = hook[0];
+
+          // parse result to an id
+          if (hookId & 1) {
+            const hookTargetId = hook[1],
+              hookFn = hook[2];
+            if (idMapNotCloned) {
+              idMap = new Map(idMap);
+              idMapNotCloned = false;
+            }
+
+            if (hookId < 7) {
+              let parsedId = 'k' + keyAvailableId++,
+                callId = 'c' + hookAvailableId++,
+                // call hook
+                call = callId + `(${get_args(hookFn.length, hook, 3, idMap, urlParams)});`;
+
+              DESTRUCTED_APP_PARAM += `[,,${callId}]`;
+
+              if (hookFn instanceof AsyncFunction) {
+                isScopeAsync = true;
+                call = 'await ' + call;
+              }
+
+              idMap.set(hookTargetId, parsedId);
+
+              // parse()
+              if (hookId === 1) scopePrefix += `let ${parsedId}=`;
+              // resource()
+              else if (hookId === 3) scopePrefix += `using ${parsedId}=`;
+              // async_resource()
+              else {
+                scopePrefix += `await using ${parsedId}=`;
+                isScopeAsync = true;
+              }
+
+              scopePrefix += call;
+            } else {
+              // also add to global dependencies
+              if (globalIdMapNotCloned) {
+                globalIdMap = new Map(globalIdMap);
+                globalIdMapNotCloned = false;
+              }
+
+              const parsedId = 'd' + globalAvailableId++;
+              idMap.set(hookTargetId, parsedId);
+              globalIdMap.set(hookTargetId, parsedId);
+
+              // use()
+              if (hookId === 7) DESTRUCTED_APP_PARAM += `[,,${parsedId}]`;
+              // build()
+              else {
+                const buildId = 'b' + buildAvailableId++;
+                DESTRUCTED_APP_PARAM += `[,,${buildId}]`;
+
+                let call = buildId + `(${get_args(hookFn, hook, 3, globalIdMap, DEFAULT_PARAMS)})`;
+                if (hookFn instanceof AsyncFunction) call = 'await ' + call;
+
+                GROUP_DECLS += `,${parsedId}=` + call;
+              }
+            }
+          } else {
+            let callId = 'c' + hookAvailableId++,
+              hookFn = hook[1],
               // call hook
-              call = callId + `(${get_args(hookFn.length, hook, 3, idMap, urlParams)});`;
-            globalDecls += `,${callId}=${parentPath}[0][${i}][2]`;
+              call =
+                callId +
+                (hookId === 6
+                  ? `(e,${get_args(hookFn.length - 1, hook, 2, idMap, urlParams)})`
+                  : `(${get_args(hookFn.length, hook, 2, idMap, urlParams)})`);
+
+            DESTRUCTED_APP_PARAM += `[,${callId}]`;
+
             if (hookFn instanceof AsyncFunction) {
               isScopeAsync = true;
               call = 'await ' + call;
             }
 
-            idMap.set(hookTargetId, parsedId);
-
-            // parse()
-            if (hookId === 1) scopePrefix += `let ${parsedId}=`;
-            // resource()
-            else if (hookId === 3) scopePrefix += `using ${parsedId}=`;
-            // async_resource()
+            // run()
+            if (hookId === 2) scopePrefix += call + ';';
+            // defer()
+            else if (hookId === 4) {
+              scopePrefix += 'try{';
+              scopeSuffix = `}finally{${call}}` + scopeSuffix;
+            }
+            // error()
             else {
-              scopePrefix += `await using ${parsedId}=`;
-              isScopeAsync = true;
+              scopePrefix += 'try{';
+              scopeSuffix = `}catch(e){return ${call}}` + scopePrefix;
             }
-
-            scopePrefix += call;
-          } else {
-            // also add to global dependencies
-            if (globalIdMapNotCloned) {
-              globalIdMap = new Map(globalIdMap);
-              globalIdMapNotCloned = false;
-            }
-
-            const parsedId = 'd' + globalAvailableId++;
-            idMap.set(hookTargetId, parsedId);
-            globalIdMap.set(hookTargetId, parsedId);
-
-            // use()
-            if (hookId === 7) globalDecls += `,${parsedId}=${parentPath}[0][${i}][2]`;
-            // build()
-            else {
-              let call =
-                parentPath +
-                `[0][${i}][2](${get_args(hookFn, hook, 3, globalIdMap, DEFAULT_PARAMS)})`;
-              if (hookFn instanceof AsyncFunction) call = 'await ' + call;
-
-              globalDecls += `,${parsedId}=` + call;
-            }
-          }
-        } else {
-          let callId = 'c' + hookAvailableId++,
-            hookFn = hook[1],
-            requires = get_args(hookFn.length, hook, 2, idMap, urlParams),
-            // call hook
-            call =
-              callId +
-              (hookId === 6
-                ? requires.length === 0
-                  ? '(e)'
-                  : `(e,${requires});`
-                : `(${requires});`);
-          globalDecls += `,${callId}=${parentPath}[0][${i}][1]`;
-          if (hookFn instanceof AsyncFunction) {
-            isScopeAsync = true;
-            call = 'await ' + call;
-          }
-
-          // run()
-          if (hookId === 2) scopePrefix += call;
-          // defer()
-          else if (hookId === 4) {
-            scopePrefix += 'try{';
-            scopeSuffix = `}finally{${call}}` + scopeSuffix;
-          }
-          // error()
-          else {
-            scopePrefix += 'try{';
-            scopeSuffix = `}catch(e){return ${call}}`;
           }
         }
+
+        DESTRUCTED_APP_PARAM += ']';
       }
 
       let startIdx = 1;
 
       // has subroutes
       if (!Array.isArray(group[1])) {
+        DESTRUCTED_APP_PARAM += ',{';
+
         const subroutes = group[1];
         for (const subrouteKey in subroutes) {
-          const subrouteId = 's' + subrouteAvailableId++;
-          globalDecls += `,${subrouteId}=${parentPath}[1]["${subrouteKey}"]`;
+          DESTRUCTED_APP_PARAM += `"${subrouteKey}":`;
 
           compileGroup(
             subroutes[subrouteKey as keyof typeof subroutes],
@@ -222,7 +198,6 @@ export const DEFAULT_PARAMS = 'Object.create(null)',
             globalIdMap,
             concat_prefix(urlPrefix, subrouteKey),
             getUrlParams(urlParams, subrouteKey),
-            subrouteId,
             isScopeAsync,
             scopePrefix,
             scopeSuffix,
@@ -230,6 +205,8 @@ export const DEFAULT_PARAMS = 'Object.create(null)',
         }
 
         startIdx = 2;
+
+        DESTRUCTED_APP_PARAM += '}';
       }
 
       while (startIdx < group.length) {
@@ -246,7 +223,9 @@ export const DEFAULT_PARAMS = 'Object.create(null)',
 
         // call route handler
         let store = callId + `(${args})`;
-        globalDecls += `,${callId}=${parentPath}[${startIdx}][2]`;
+
+        DESTRUCTED_APP_PARAM += `,[,,${callId}]`;
+
         if (fn instanceof AsyncFunction) {
           store = 'await ' + store;
           isRouteScopeAsync = true;
@@ -266,7 +245,7 @@ export const DEFAULT_PARAMS = 'Object.create(null)',
 
         startIdx++;
       }
-    })(group, idMap, globalIdMap, '/', DEFAULT_PARAMS, parentPath, false, '', '');
 
-    return globalDecls;
+      DESTRUCTED_APP_PARAM += '],';
+    })(group, idMap, globalIdMap, '/', DEFAULT_PARAMS, false, '', '');
   };
