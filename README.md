@@ -25,15 +25,12 @@ To inspect the compiled handler:
 ```mts
 import { compile_to_string } from '@mapl/framework/wintertc';
 
-const str = compile_to_string(router, 'self');
+const str = compile_to_string(router);
 ```
 
 ### Cloudflare Workers
 ```mts
-import { compile, compile_to_string, worker_env, worker_ctx } from '@mapl/framework/cloudflare';
-
-worker_env; // your cloudflare Env, can be used in build() hook
-worker_ctx; // a request ExecutionContext, can be used in build() hook
+import { compile, compile_to_string } from '@mapl/framework/cloudflare';
 
 const build = compile(router);
 export default {
