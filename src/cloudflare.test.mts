@@ -31,7 +31,7 @@ const router = route.group(
 const build = compile(router);
 const o = {
   fetch: build(router),
-};
+} satisfies ExportedHandler<Env>;
 console.log(o.fetch.toString());
 
 export default o;

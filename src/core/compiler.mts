@@ -94,8 +94,7 @@ export let DEFAULT_PARAMS = 'Object.create(null)',
               const hook = hooks[i],
                 hookId = hook[0];
 
-              if (typeof hookId !== 'number')
-                compile_hooks(hook);
+              if (typeof hookId !== 'number') compile_hooks(hook);
               else {
                 // parse result to an id
                 if (hookId & 1) {
@@ -150,7 +149,8 @@ export let DEFAULT_PARAMS = 'Object.create(null)',
                       const buildId = 'b' + buildAvailableId++;
                       DESTRUCTED_APP_PARAM += `[,,${buildId}]`;
 
-                      let call = buildId + `(${get_args(hookFn, hook, 3, globalIdMap, DEFAULT_PARAMS)})`;
+                      let call =
+                        buildId + `(${get_args(hookFn, hook, 3, globalIdMap, DEFAULT_PARAMS)})`;
                       if (hookFn instanceof AsyncFunction) call = 'await ' + call;
 
                       GROUP_DECLS += `,${parsedId}=` + call;
@@ -186,7 +186,7 @@ export let DEFAULT_PARAMS = 'Object.create(null)',
                     scopeSuffix = `}catch(e){return ${call}}` + scopeSuffix;
                   }
                 }
-              };
+              }
             }
 
             DESTRUCTED_APP_PARAM += ']';

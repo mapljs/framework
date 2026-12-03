@@ -1,3 +1,5 @@
+/// <reference types='@cloudflare/workers-types'>
+
 export interface EventHandlers<T> extends Partial<Pick<WebSocket, 'binaryType'>> {
   /** [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebSocket/close_event) */
   onclose?(this: WebSocket & { $: T }, ev: CloseEvent): any;

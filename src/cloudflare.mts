@@ -1,8 +1,6 @@
-import type { ExecutionContext, Request as WorkerRequest } from '@cloudflare/workers-types';
-
 import { compile_lazy_fn } from './wintertc/compiler.mts';
 
-import { query } from './wintertc/ids.mts';
+import { $query } from './wintertc/ids.mts';
 import type { AnyGroup, Id } from './core/types.mts';
 
 // auto-merge with other Env declarations
@@ -10,8 +8,8 @@ declare global {
   interface Env {}
 }
 
-export const worker_env: Id<Env> = 'cloudflare:env' as any,
-  worker_ctx: Id<ExecutionContext> = 'cloudflare:ctx' as any;
+export const $env: Id<Env> = 'cloudflare:env' as any,
+  $execution_ctx: Id<ExecutionContext> = 'cloudflare:ctx' as any;
 
 export * as ws from './cloudflare/ws.mts';
 
@@ -22,14 +20,14 @@ export const compile_to_string = (group: AnyGroup): string =>
     compile_lazy_fn(
       group,
       new Map([
-        [query, 'e===-1?"":u.slice(e)'],
+        [$query, 'e===-1?"":u.slice(e)'],
 
-        [worker_env, 'v'],
-        [worker_ctx, 'x'],
+        [$env, 'v'],
+        [$execution_ctx, 'x'],
       ]),
       new Map([
-        [worker_env, 'v'],
-        [worker_ctx, 'x'],
+        [$env, 'v'],
+        [$execution_ctx, 'x'],
       ]),
       '(r,v,x)',
     ),
@@ -38,11 +36,9 @@ export const compile_to_string = (group: AnyGroup): string =>
    */
   compile = <const T extends AnyGroup>(
     group: T,
-  ): ((
+  ): (<CfHostMetadata = unknown, Props = unknown>(
     group: T,
   ) => (
     this: { fetch: any },
-    req: WorkerRequest,
-    env: Env,
-    ctx: ExecutionContext,
-  ) => Response | Promise<Response> | void) => (0, eval)(compile_to_string(group));
+    ...args: Parameters<ExportedHandlerFetchHandler<Env, CfHostMetadata, Props>>
+  ) => Response | Promise<Response>) => (0, eval)(compile_to_string(group));

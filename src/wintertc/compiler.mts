@@ -22,5 +22,5 @@ export const compile_lazy_fn = /*#__NO_SIDE_EFFECTS__*/ (
   const urlRouter = router_init<string>();
   compile_group_decls(group, urlRouter, idMap, globalIdMap, 'm.groups');
   router_compile_to_code(urlRouter, 'm', 'p', 'r.method', 'h=false;');
-  return `(${DESTRUCTED_APP_PARAM})=>function${args}{let o=(h,r)=>h?r:(r.body.cancel(),new Response(null,r))${DECLS + GROUP_DECLS};return(this.fetch=${args}=>{let h=true,c={status:200,headers:new Headers(),statusText:'',req:r},u=r.url,s=u.indexOf('/',8),e=u.indexOf('?',s+1),p=e===-1?u.slice(s):u.slice(s,e);${CODE}})${args}}`;
+  return `(${DESTRUCTED_APP_PARAM})=>function${args}{let o=(h,r)=>h?r:(r.body.cancel(),new Response(null,r))${DECLS + GROUP_DECLS};return(this.fetch=${args}=>{let h=true,c={status:200,headers:new Headers(),statusText:'',req:r},u=r.url,s=u.indexOf('/',8),e=u.indexOf('?',s+1),p=e===-1?u.slice(s):u.slice(s,e);${CODE}return new Response(null,{status:404})})${args}}`;
 };
