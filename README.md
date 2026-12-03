@@ -38,7 +38,7 @@ export default {
 }
 
 // inspect compiled handler
-const str = compile_to_string(router, 'self');
+const str = compile_to_string(router);
 ```
 
 To route WebSockets:
