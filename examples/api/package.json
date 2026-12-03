@@ -1,0 +1,11 @@
+{
+  "type": "module",
+  "devDependencies": {
+    "@swc/core": "^1.16.22",
+    "rolldown": "^1.3.4",
+    "runtime-compiler": "^5.0.2"
+  },
+  "scripts": {
+    "build": "rolldown -c"
+  }
+}

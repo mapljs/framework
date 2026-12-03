@@ -6,5 +6,6 @@
     "**/*.jsonc",
     "**/*.md",
     "**/*.lock",
+    "examples/**/dist"
   ],
 }

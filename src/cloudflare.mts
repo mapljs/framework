@@ -8,8 +8,8 @@ declare global {
   interface Env {}
 }
 
-export const $env: Id<Env> = 'cloudflare:env' as any,
-  $execution_ctx: Id<ExecutionContext> = 'cloudflare:ctx' as any;
+export const $worker_env: Id<Env> = 'cloudflare:env' as any,
+  $worker_ctx: Id<ExecutionContext> = 'cloudflare:ctx' as any;
 
 export * as ws from './cloudflare/ws.mts';
 
@@ -22,12 +22,12 @@ export const compile_to_string = (group: AnyGroup): string =>
       new Map([
         [$query, 'e===-1?"":u.slice(e)'],
 
-        [$env, 'v'],
-        [$execution_ctx, 'x'],
+        [$worker_env, 'v'],
+        [$worker_ctx, 'x'],
       ]),
       new Map([
-        [$env, 'v'],
-        [$execution_ctx, 'x'],
+        [$worker_env, 'v'],
+        [$worker_ctx, 'x'],
       ]),
       '(r,v,x)',
     ),

@@ -1,4 +1,4 @@
-import type { AnyHook, Id } from '../core/types.mts';
+import type { AnyHook, Id, ParsedId } from '../core/types.mts';
 import { get_args, get_args_with_tags } from '../core/utils.mts';
 import type { InferArgs } from './types.mts';
 
@@ -13,48 +13,49 @@ export const id = <T,>(id: any = Symbol()): Id<T> => id as any,
   /**
    * Parse a value.
    */
-  parse: <T, const Hook extends any[], Requires extends Id[] = []>(
-    ...hook: Hook &
-      [id: Id<Awaited<T>>, parse: (...args: InferArgs<Requires>) => T, ...requires: Requires]
-  ) => [1, ...Hook] = /*#__NO_SIDE_EFFECTS__*/ get_args_with_tags(1),
+  parse: <T extends Id, const Hook extends any[], Requires extends Id[] = []>(
+    ...hook: Hook & [id: T, f: (...args: InferArgs<Requires>) => ParsedId<T>, ...requires: Requires]
+  ) => [1, ...Hook] = /*#__PURE__*/ get_args_with_tags(1),
   /**
    * Create a resource.
    */
-  resource: <T extends Disposable, const Hook extends any[], Requires extends Id[] = []>(
-    ...hook: Hook &
-      [id: Id<Awaited<T>>, f: (...args: InferArgs<Requires>) => T, ...requires: Requires]
-  ) => [3, ...Hook] = /*#__NO_SIDE_EFFECTS__*/ get_args_with_tags(3),
+  resource: <T extends Id<Disposable>, const Hook extends any[], Requires extends Id[] = []>(
+    ...hook: Hook & [id: T, f: (...args: InferArgs<Requires>) => ParsedId<T>, ...requires: Requires]
+  ) => [3, ...Hook] = /*#__PURE__*/ get_args_with_tags(3),
   /**
    * Create an async resource.
    */
-  async_resource: <T extends AsyncDisposable, const Hook extends any[], Requires extends Id[] = []>(
-    ...hook: Hook &
-      [id: Id<Awaited<T>>, f: (...args: InferArgs<Requires>) => T, ...requires: Requires]
-  ) => [5, ...Hook] = /*#__NO_SIDE_EFFECTS__*/ get_args_with_tags(5),
+  async_resource: <
+    T extends Id<AsyncDisposable>,
+    const Hook extends any[],
+    Requires extends Id[] = [],
+  >(
+    ...hook: Hook & [id: T, f: (...args: InferArgs<Requires>) => ParsedId<T>, ...requires: Requires]
+  ) => [5, ...Hook] = /*#__PURE__*/ get_args_with_tags(5),
   /**
    * Use an external value.
    */
   use: <T, const Hook extends any[]>(...hook: Hook & [id: Id<T>, value: T]) => [7, ...Hook] =
-    /*#__NO_SIDE_EFFECTS__*/ get_args_with_tags(7),
+    get_args_with_tags(7),
   /**
    * Build an external value.
    */
-  build: <T, const Hook extends any[], Requires extends Id[] = []>(
+  build: <T extends Id, const Hook extends any[], Requires extends Id[] = []>(
     ...hook: Hook &
-      [id: Id<Awaited<T>>, value: (...args: InferArgs<Requires>) => T, ...requires: Requires]
-  ) => [9, ...Hook] = /*#__NO_SIDE_EFFECTS__*/ get_args_with_tags(9),
+      [id: T, value: (...args: InferArgs<Requires>) => ParsedId<T>, ...requires: Requires]
+  ) => [9, ...Hook] = /*#__PURE__*/ get_args_with_tags(9),
   /**
    * Run something before handling.
    */
   run: <const Hook extends any[], Requires extends Id[] = []>(
     ...hook: Hook & [f: (...args: InferArgs<Requires>) => any, ...requires: Requires]
-  ) => [2, ...Hook] = /*#__NO_SIDE_EFFECTS__*/ get_args_with_tags(2),
+  ) => [2, ...Hook] = /*#__PURE__*/ get_args_with_tags(2),
   /**
    * Run something after handling.
    */
   defer: <const Hook extends any[], Requires extends Id[] = []>(
     ...hook: Hook & [f: (...args: InferArgs<Requires>) => any, ...requires: Requires]
-  ) => [4, ...Hook] = /*#__NO_SIDE_EFFECTS__*/ get_args_with_tags(4),
+  ) => [4, ...Hook] = /*#__PURE__*/ get_args_with_tags(4),
   /**
    * Run on error.
    */
@@ -64,4 +65,4 @@ export const id = <T,>(id: any = Symbol()): Id<T> => id as any,
         f: (err: unknown, ...args: InferArgs<Requires>) => Response | Promise<Response>,
         ...requires: Requires,
       ]
-  ) => [6, ...Hook] = /*#__NO_SIDE_EFFECTS__*/ get_args_with_tags(6);
+  ) => [6, ...Hook] = /*#__PURE__*/ get_args_with_tags(6);

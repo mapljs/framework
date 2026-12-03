@@ -1,4 +1,5 @@
 export type Id<T = unknown> = { '~V': T };
+export type ParsedId<T extends Id> = T['~V'] | Promise<T['~V']>;
 
 export type AnyHook = [id: number, ...any[]] | [AnyHook, ...AnyHook[]];
 
