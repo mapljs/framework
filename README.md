@@ -29,6 +29,7 @@ const str = compile_to_string(router);
 ```
 
 ### Cloudflare Workers
+Compiler usage:
 ```mts
 import { compile, compile_to_string } from '@mapl/framework/cloudflare';
 
@@ -41,7 +42,7 @@ export default {
 const str = compile_to_string(router);
 ```
 
-To route WebSockets:
+WebSockets usage:
 ```mts
 import { ws } from '@mapl/framework/cloudflare';
 
