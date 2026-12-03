@@ -24,5 +24,5 @@ export const compile_to_string = (group: AnyGroup): string =>
    */
   compile = <const T extends AnyGroup>(
     group: T,
-  ): ((group: T) => (this: { fetch: any }, req: Request) => Response | Promise<Response>) =>
+  ): ((group: T) => (this: { fetch: any }, req: Request) => Response | Promise<Response> | void) =>
     (0, eval)(compile_to_string(group));

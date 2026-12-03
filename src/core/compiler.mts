@@ -1,6 +1,6 @@
 import { router_set_dynamic, router_set_static, type Router } from '@mapl/pattern-router';
 import { is_dynamic_pattern } from '@mapl/pattern-router/tree/utils';
-import type { AnyGroup, AnyHandler } from './types.mts';
+import type { AnyGroup, AnyHandler, AnyHook } from './types.mts';
 
 export let DEFAULT_PARAMS = 'Object.create(null)',
   // Async function constructor
@@ -56,7 +56,8 @@ export let DEFAULT_PARAMS = 'Object.create(null)',
 
     DESTRUCTED_APP_PARAM = '';
     GROUP_DECLS = '';
-    (function compileGroup(
+
+    (function compile_group(
       group: AnyGroup,
 
       // parsed ids
@@ -77,122 +78,134 @@ export let DEFAULT_PARAMS = 'Object.create(null)',
     ) {
       DESTRUCTED_APP_PARAM += '[';
 
-      if (group[0].length > 0) {
-        for (
-          let i = 0, idMapNotCloned = true, globalIdMapNotCloned = true, hooks = group[0];
-          i < hooks.length;
-          i++
-        ) {
-          DESTRUCTED_APP_PARAM += i > 0 ? ',' : '[';
+      let routeStartIdx = 0;
 
-          const hook = hooks[i],
-            hookId = hook[0];
+      // has hooks
+      if (Array.isArray(group[0]) && typeof group[0][0] !== 'string') {
+        (function compile_hooks(hooks: AnyHook[]) {
+          if (hooks.length > 0) {
+            for (
+              let i = 0, idMapNotCloned = true, globalIdMapNotCloned = true;
+              i < hooks.length;
+              i++
+            ) {
+              DESTRUCTED_APP_PARAM += i === 0 ? '[' : ',';
 
-          // parse result to an id
-          if (hookId & 1) {
-            const hookTargetId = hook[1],
-              hookFn = hook[2];
-            if (idMapNotCloned) {
-              idMap = new Map(idMap);
-              idMapNotCloned = false;
-            }
+              const hook = hooks[i],
+                hookId = hook[0];
 
-            if (hookId < 7) {
-              let parsedId = 'k' + keyAvailableId++,
-                callId = 'c' + hookAvailableId++,
-                // call hook
-                call = callId + `(${get_args(hookFn.length, hook, 3, idMap, urlParams)});`;
-
-              DESTRUCTED_APP_PARAM += `[,,${callId}]`;
-
-              if (hookFn instanceof AsyncFunction) {
-                isScopeAsync = true;
-                call = 'await ' + call;
-              }
-
-              idMap.set(hookTargetId, parsedId);
-
-              // parse()
-              if (hookId === 1) scopePrefix += `let ${parsedId}=`;
-              // resource()
-              else if (hookId === 3) scopePrefix += `using ${parsedId}=`;
-              // async_resource()
+              if (typeof hookId !== 'number')
+                compile_hooks(hook);
               else {
-                scopePrefix += `await using ${parsedId}=`;
-                isScopeAsync = true;
-              }
+                // parse result to an id
+                if (hookId & 1) {
+                  const hookTargetId = hook[1],
+                    hookFn = hook[2];
+                  if (idMapNotCloned) {
+                    idMap = new Map(idMap);
+                    idMapNotCloned = false;
+                  }
 
-              scopePrefix += call;
-            } else {
-              // also add to global dependencies
-              if (globalIdMapNotCloned) {
-                globalIdMap = new Map(globalIdMap);
-                globalIdMapNotCloned = false;
-              }
+                  if (hookId < 7) {
+                    let parsedId = 'k' + keyAvailableId++,
+                      callId = 'c' + hookAvailableId++,
+                      // call hook
+                      call = callId + `(${get_args(hookFn.length, hook, 3, idMap, urlParams)});`;
 
-              const parsedId = 'd' + globalAvailableId++;
-              idMap.set(hookTargetId, parsedId);
-              globalIdMap.set(hookTargetId, parsedId);
+                    DESTRUCTED_APP_PARAM += `[,,${callId}]`;
 
-              // use()
-              if (hookId === 7) DESTRUCTED_APP_PARAM += `[,,${parsedId}]`;
-              // build()
-              else {
-                const buildId = 'b' + buildAvailableId++;
-                DESTRUCTED_APP_PARAM += `[,,${buildId}]`;
+                    if (hookFn instanceof AsyncFunction) {
+                      isScopeAsync = true;
+                      call = 'await ' + call;
+                    }
 
-                let call = buildId + `(${get_args(hookFn, hook, 3, globalIdMap, DEFAULT_PARAMS)})`;
-                if (hookFn instanceof AsyncFunction) call = 'await ' + call;
+                    idMap.set(hookTargetId, parsedId);
 
-                GROUP_DECLS += `,${parsedId}=` + call;
-              }
+                    // parse()
+                    if (hookId === 1) scopePrefix += `let ${parsedId}=`;
+                    // resource()
+                    else if (hookId === 3) scopePrefix += `using ${parsedId}=`;
+                    // async_resource()
+                    else {
+                      scopePrefix += `await using ${parsedId}=`;
+                      isScopeAsync = true;
+                    }
+
+                    scopePrefix += call;
+                  } else {
+                    // also add to global dependencies
+                    if (globalIdMapNotCloned) {
+                      globalIdMap = new Map(globalIdMap);
+                      globalIdMapNotCloned = false;
+                    }
+
+                    const parsedId = 'd' + globalAvailableId++;
+                    idMap.set(hookTargetId, parsedId);
+                    globalIdMap.set(hookTargetId, parsedId);
+
+                    // use()
+                    if (hookId === 7) DESTRUCTED_APP_PARAM += `[,,${parsedId}]`;
+                    // build()
+                    else {
+                      const buildId = 'b' + buildAvailableId++;
+                      DESTRUCTED_APP_PARAM += `[,,${buildId}]`;
+
+                      let call = buildId + `(${get_args(hookFn, hook, 3, globalIdMap, DEFAULT_PARAMS)})`;
+                      if (hookFn instanceof AsyncFunction) call = 'await ' + call;
+
+                      GROUP_DECLS += `,${parsedId}=` + call;
+                    }
+                  }
+                } else {
+                  let callId = 'c' + hookAvailableId++,
+                    hookFn = hook[1],
+                    // call hook
+                    call =
+                      callId +
+                      (hookId === 6
+                        ? `(e,${get_args(hookFn.length - 1, hook, 2, idMap, urlParams)})`
+                        : `(${get_args(hookFn.length, hook, 2, idMap, urlParams)})`);
+
+                  DESTRUCTED_APP_PARAM += `[,${callId}]`;
+
+                  if (hookFn instanceof AsyncFunction) {
+                    isScopeAsync = true;
+                    call = 'await ' + call;
+                  }
+
+                  // run()
+                  if (hookId === 2) scopePrefix += call + ';';
+                  // defer()
+                  else if (hookId === 4) {
+                    scopePrefix += 'try{';
+                    scopeSuffix = `}finally{${call}}` + scopeSuffix;
+                  }
+                  // error()
+                  else {
+                    scopePrefix += 'try{';
+                    scopeSuffix = `}catch(e){return ${call}}` + scopeSuffix;
+                  }
+                }
+              };
             }
-          } else {
-            let callId = 'c' + hookAvailableId++,
-              hookFn = hook[1],
-              // call hook
-              call =
-                callId +
-                (hookId === 6
-                  ? `(e,${get_args(hookFn.length - 1, hook, 2, idMap, urlParams)})`
-                  : `(${get_args(hookFn.length, hook, 2, idMap, urlParams)})`);
 
-            DESTRUCTED_APP_PARAM += `[,${callId}]`;
-
-            if (hookFn instanceof AsyncFunction) {
-              isScopeAsync = true;
-              call = 'await ' + call;
-            }
-
-            // run()
-            if (hookId === 2) scopePrefix += call + ';';
-            // defer()
-            else if (hookId === 4) {
-              scopePrefix += 'try{';
-              scopeSuffix = `}finally{${call}}` + scopeSuffix;
-            }
-            // error()
-            else {
-              scopePrefix += 'try{';
-              scopeSuffix = `}catch(e){return ${call}}` + scopeSuffix;
-            }
+            DESTRUCTED_APP_PARAM += ']';
           }
-        }
+        })(group[0] as AnyHook[]);
 
-        DESTRUCTED_APP_PARAM += ']';
+        routeStartIdx = 1;
       }
 
-      let startIdx = 1;
-
       // has subroutes
-      if (!Array.isArray(group[1])) {
-        DESTRUCTED_APP_PARAM += ',{';
+      if (!Array.isArray(group[routeStartIdx])) {
+        // hooks compiled params doesn't ends with ','
+        DESTRUCTED_APP_PARAM += routeStartIdx > 0 ? ',{' : '{';
 
-        const subroutes = group[1];
+        const subroutes = group[routeStartIdx];
         for (const subrouteKey in subroutes) {
           DESTRUCTED_APP_PARAM += `"${subrouteKey}":`;
 
-          compileGroup(
+          compile_group(
             subroutes[subrouteKey as keyof typeof subroutes],
             idMap,
             globalIdMap,
@@ -204,13 +217,13 @@ export let DEFAULT_PARAMS = 'Object.create(null)',
           );
         }
 
-        startIdx = 2;
-
         DESTRUCTED_APP_PARAM += '}';
+
+        routeStartIdx++;
       }
 
-      while (startIdx < group.length) {
-        let handler = group[startIdx] as AnyHandler,
+      while (routeStartIdx < group.length) {
+        let handler = group[routeStartIdx] as AnyHandler,
           routeMethod = handler[0],
           routePath = handler[1],
           fn = handler[2],
@@ -224,7 +237,7 @@ export let DEFAULT_PARAMS = 'Object.create(null)',
         // call route handler
         let store = callId + `(${args})`;
 
-        DESTRUCTED_APP_PARAM += `,[,,${callId}]`;
+        DESTRUCTED_APP_PARAM += routeStartIdx > 0 ? `,[,,${callId}]` : `[,,${callId}]`;
 
         if (fn instanceof AsyncFunction) {
           store = 'await ' + store;
@@ -243,7 +256,7 @@ export let DEFAULT_PARAMS = 'Object.create(null)',
           ? router_set_static(urlRouter, routeMethod, concat_prefix(urlPrefix, routePath), store)
           : router_set_dynamic(urlRouter, routeMethod, concat_prefix(urlPrefix, routePath), store);
 
-        startIdx++;
+        routeStartIdx++;
       }
 
       DESTRUCTED_APP_PARAM += '],';

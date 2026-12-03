@@ -45,4 +45,4 @@ export const compile_to_string = (group: AnyGroup): string =>
     req: WorkerRequest,
     env: Env,
     ctx: ExecutionContext,
-  ) => Response | Promise<Response>) => (0, eval)(compile_to_string(group));
+  ) => Response | Promise<Response> | void) => (0, eval)(compile_to_string(group));

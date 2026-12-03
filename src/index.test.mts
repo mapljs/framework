@@ -2,14 +2,9 @@ import { hook, route, compile, text } from './index.mts';
 
 const org = hook.id<string>();
 
+hook.parse(hook.id(), () => 'Hi')
+
 const router = route.group(
-  [
-    hook.error((e, c) => {
-      console.error(e);
-      c.status = 500;
-      return text(c, 'error');
-    }),
-  ],
   {
     '/@:org': route.group(
       [

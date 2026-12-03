@@ -6,7 +6,12 @@ import type { AnyGroup } from '../core/types.mts';
 
 /**
  * @example
- * compile_lazy_fn(group, 'self', new Map(), '(r,v,x)');
+ * compile_lazy_fn(
+ *   group,
+ *   new Map(), // available ids at request time
+ *   new Map(), // available ids at startup time
+ *   '(r,v,x)'
+ * );
  */
 export const compile_lazy_fn = /*#__NO_SIDE_EFFECTS__*/ (
   group: AnyGroup,
@@ -16,6 +21,6 @@ export const compile_lazy_fn = /*#__NO_SIDE_EFFECTS__*/ (
 ) => {
   const urlRouter = router_init<string>();
   compile_group_decls(group, urlRouter, idMap, globalIdMap, 'm.groups');
-  router_compile_to_code(urlRouter, 'm', 'p', 'r.method', 'h=true;');
-  return `(${DESTRUCTED_APP_PARAM})=>function${args}{let o=(h,r)=>h?(r.body.cancel(),new Response(null,r)):r${DECLS + GROUP_DECLS};return(this.fetch=${args}=>{let h=false,c={status:200,headers:new Headers(),statusText:'',req:r},u=r.url,s=u.indexOf('/',8),e=u.indexOf('?',s+1),p=e===-1?u.slice(s):u.slice(e);${CODE}return new Response(null,{status:404})})${args}}`;
+  router_compile_to_code(urlRouter, 'm', 'p', 'r.method', 'h=false;');
+  return `(${DESTRUCTED_APP_PARAM})=>function${args}{let o=(h,r)=>h?r:(r.body.cancel(),new Response(null,r))${DECLS + GROUP_DECLS};return(this.fetch=${args}=>{let h=true,c={status:200,headers:new Headers(),statusText:'',req:r},u=r.url,s=u.indexOf('/',8),e=u.indexOf('?',s+1),p=e===-1?u.slice(s):u.slice(s,e);${CODE}})${args}}`;
 };
