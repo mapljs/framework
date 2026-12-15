@@ -64,7 +64,6 @@ export class Subscriber<C> {
   }
 }
 
-
 /**
  * An event channel.
  */
@@ -74,22 +73,24 @@ export interface Channel<C extends Controller = Controller> {
   /**
    * @private
    */
-  new(): Subscriber<C>;
+  new (): Subscriber<C>;
 
   /**
    * @private
    */
-  subscribers: Subscriber<C>[]
+  subscribers: Subscriber<C>[];
 }
 
-export const channel = <
-  C extends Controller = Controller
->(): Channel<C> => class extends Subscriber<C> {
-  static subscriber_count = 0;
-  static subscribers = [];
-};
+export const channel = <C extends Controller = Controller>(): Channel<C> =>
+  class extends Subscriber<C> {
+    static subscriber_count = 0;
+    static subscribers = [];
+  };
 
-export const broadcast = <C extends Controller>(chan: Channel<C>, chunk: Parameters<C['enqueue']>[0]): void => {
+export const broadcast = <C extends Controller>(
+  chan: Channel<C>,
+  chunk: Parameters<C['enqueue']>[0],
+): void => {
   for (let i = 0, { subscriber_count, subscribers } = chan; i < subscriber_count; i++)
     subscribers[i].c.enqueue(chunk);
 };

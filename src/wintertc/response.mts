@@ -20,7 +20,10 @@ export const html = <const T extends BodyInit | null>(
   c: RequestContext,
 ): PlainResponse<T> => (c.headers.set('content-type', 'text/html'), new Response(body, c) as any);
 
-export const event_stream = <const T extends BodyInit | null>(body: T, c: RequestContext): Response => (
+export const event_stream = <const T extends BodyInit | null>(
+  body: T,
+  c: RequestContext,
+): Response => (
   c.headers.set('content-type', 'text/event-stream'),
   c.headers.set('cache-control', 'no-cache'),
   new Response(body, c)
