@@ -1,0 +1,12 @@
+import Page from '../layouts/page.marko';
+
+let/degF=80
+
+style/styles
+  --
+  .text { font-family: monospace; }
+  --
+
+Page title='Home'
+  input type="number" value:parseFloat:=degF
+  p class=styles.text -- It's ${degF}°F

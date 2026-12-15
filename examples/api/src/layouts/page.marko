@@ -1,0 +1,11 @@
+export interface Input {
+  title: string,
+  content: Marko.Body
+}
+
+html lang='en'
+  head
+    meta charset='utf8'
+    meta name='viewport' content='width=device-width,initial-scale=1.0'
+    title -- ${input.title}
+  body content=input.content

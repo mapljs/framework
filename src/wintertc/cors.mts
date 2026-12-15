@@ -2,11 +2,26 @@
  * Allow credentials.
  */
 export const allow_credentials = (headers: Headers): void => {
-  headers.set('Access-Control-Allow-Credentials', 'true');
+  headers.set('access-control-allow-credentials', 'true');
 };
 
 /**
  * Allow this origin.
+ *
+ * @example
+ * // allow multiple origins
+ * const allowed_origins = [...];
+ *
+ * // cors middleware
+ * hook.run((c) => {
+ *   const origin = c.req.headers.get('origin');
+ *   cors.allow_origin(
+ *     c.headers,
+ *     origin !== null && allowed_origins.includes(origin)
+ *       ? origin
+ *       : allowed_origins[0]
+ *   );
+ * });
  */
 export const allow_origin = (headers: Headers, origin: string): void => {
   headers.set('access-control-allow-origin', origin);
@@ -51,7 +66,17 @@ export const allow_methods = (headers: Headers, method: string): void => {
  *
  * Use in **preflight** requests.
  */
-export const allow_all_request_headers = (res: { headers: Headers }, req: Request): void => {
+export const allow_all_request_headers = (headers: Headers, req: Request): void => {
   const requestedHeaders = req.headers.get('access-control-request-headers');
-  requestedHeaders !== null && res.headers.append('access-control-allow-headers', requestedHeaders);
+  requestedHeaders !== null && headers.append('access-control-allow-headers', requestedHeaders);
+};
+
+/**
+ * Set `Access-Control-Allow-Private-Network` to `true` if requested for network access.
+ *
+ * Use in **preflight** requests.
+ */
+export const allow_private_network_access = (headers: Headers, req: Request): void => {
+  req.headers.get('access-control-request-private-network') === 'true' &&
+    headers.set('access-control-allow-private-network', 'true');
 };

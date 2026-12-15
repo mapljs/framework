@@ -66,18 +66,19 @@ interface HeadersMap {
 }
 type HeadersKey = keyof HeadersMap;
 
+type AnyString = string & {};
 export interface TypedHeaders extends Headers {
-  set<K extends HeadersKey>(key: K, value: HeadersMap[K] | (string & {})): void;
+  set<K extends HeadersKey>(key: K, value: HeadersMap[K] | AnyString): void;
   set(key: string, value: string): void;
 
-  append<K extends HeadersKey>(key: K, value: HeadersMap[K] | (string & {})): void;
+  append<K extends HeadersKey>(key: K, value: HeadersMap[K] | AnyString): void;
   append(key: string, value: string): void;
 
-  get<K extends HeadersKey>(key: K): HeadersMap[K] | (string & {}) | null;
+  get<K extends HeadersKey>(key: K): HeadersMap[K] | AnyString | null;
   get(key: string): string | null;
 
-  has(key: HeadersKey | (string & {})): boolean;
-  delete(key: HeadersKey | (string & {})): void;
+  has(key: HeadersKey | AnyString): boolean;
+  delete(key: HeadersKey | AnyString): void;
 }
 
 export interface RequestContext extends Required<ResponseInit> {
@@ -90,13 +91,14 @@ export type InferArgs<Requires extends Id[]> = [
   ...{
     [K in keyof Requires]: Requires[K]['~V'];
   },
+];
+export type InferArgsWithContext<Requires extends Id[]> = [
+  ...InferArgs<Requires>,
   c: RequestContext,
   params: GenericParams,
 ];
 export type InferRouteArgs<Path extends string, Requires extends Id[]> = [
-  ...{
-    [K in keyof Requires]: Requires[K]['~V'];
-  },
+  ...InferArgs<Requires>,
   c: RequestContext,
   params: GenericParams & InferParams<Path>,
 ];

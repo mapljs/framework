@@ -1,0 +1,16 @@
+style/styles
+  --
+  .text { font-family: monospace; }
+  --
+
+import './globals.css';
+
+html lang='en'
+  head
+    meta charset='utf8'
+    meta name='viewport' content='width=device-width,initial-scale=1.0'
+    title -- Document
+  body
+    let/degF=80
+    input type="number" value:parseFloat:=degF
+    p class=styles.text -- It's ${degF}°F

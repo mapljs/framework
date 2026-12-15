@@ -1,13 +1,13 @@
 import { compile, route } from '@mapl/framework';
 import evaluate from 'runtime-compiler';
 
-import routes from './src';
+import api from './api/routes.ts';
 
 const root = route.group(
   [
     // dependency injection here...
   ],
-  { '/': routes },
+  { '/api': api },
 );
 
 export default {

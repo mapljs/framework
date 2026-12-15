@@ -6,6 +6,7 @@ import { compile_lazy_fn } from './wintertc/compiler.mts';
 export * as hook from './wintertc/hook.mts';
 export * as route from './wintertc/route.mts';
 export * as cors from './wintertc/cors.mts';
+export * as sse from './wintertc/sse.mts';
 
 export * from './wintertc/ids.mts';
 export * from './wintertc/response.mts';

@@ -1,4 +1,4 @@
-import { hook, route, text } from './index.mts';
+import { hook, plain, route } from './index.mts';
 import { ws, compile } from './cloudflare.mts';
 
 const ping = ws.handler({
@@ -19,12 +19,12 @@ const router = route.group(
       return new Response('error', { status: 500 });
     }),
   ],
-  route.get('/:id', (c, params) => text(c, params.id)),
+  route.get('/:id', (c, params) => plain(params.id, c)),
   route.get('/ws', (c) => {
     if (c.req.headers.get('upgrade') === 'websocket') return ws.route(ping, null);
 
     c.status = 426;
-    return text(c, 'WebSocket upgrade required');
+    return plain('WebSocket upgrade required', c);
   }),
 );
 
